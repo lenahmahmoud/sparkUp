@@ -30,7 +30,8 @@ export function errorHandler(err, req, res, next) {
     return sendError(res, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Unsupported media type');
   }
 
-  console.error(`[error] ${err?.name ?? 'Error'}: ${err?.message ?? 'unknown error'}`);
+  const safeCode = err?.code ? ` (${err.code})` : '';
+  console.error(`[error] ${err?.name ?? 'Error'}${safeCode}`);
 
   return sendError(res, 500, 'INTERNAL_ERROR', 'Internal server error');
 }

@@ -2,25 +2,21 @@ import mongoose from 'mongoose';
 
 const authTokenSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-    },
-    tokenHash: { type: String, required: true },
-    purpose: {
+    type: {
       type: String,
-      enum: ['email_verification', 'password_reset'],
       required: true,
+      enum: ['verify_email', 'reset_password', 'google_signup', 'google_link'],
     },
+    tokenHash: { type: String, required: true, unique: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    email: { type: String, required: true },
+    googleId: { type: String, default: undefined },
+    fullName: { type: String, default: undefined },
     expiresAt: { type: Date, required: true },
-    consumedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
-authTokenSchema.index({ tokenHash: 1 }, { unique: true });
-authTokenSchema.index({ userId: 1, purpose: 1 });
 authTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export default mongoose.model('AuthToken', authTokenSchema);

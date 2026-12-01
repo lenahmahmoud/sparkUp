@@ -4,7 +4,7 @@ export function serializeUser(user) {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
-    emailVerified: Boolean(user.emailVerified),
+    emailVerified: Boolean(user.emailVerifiedAt),
     createdAt: user.createdAt,
   };
 }

@@ -2,22 +2,40 @@ import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema(
   {
-    fullName: { type: String, required: true, trim: true },
-    email: { type: String, required: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 2,
+      maxlength: 80,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      maxlength: 254,
+    },
+    passwordHash: { type: String, select: false },
+    googleId: {
+      type: String,
+      default: undefined,
+      set: (value) => value || undefined,
+    },
     role: {
       type: String,
-      enum: ['user', 'admin'],
-      default: 'user',
       required: true,
+      enum: ['entrepreneur', 'technical', 'investor'],
     },
-    emailVerified: { type: Boolean, default: false },
-    googleId: { type: String, default: undefined },
+    emailVerifiedAt: { type: Date, default: null },
+    pendingSince: { type: Date, default: Date.now },
+    termsAcceptedAt: { type: Date, required: true },
+    termsVersion: { type: String, required: true },
   },
   { timestamps: true }
 );
 
-userSchema.index({ email: 1 }, { unique: true });
 userSchema.index(
   { googleId: 1 },
   { unique: true, partialFilterExpression: { googleId: { $type: 'string' } } }

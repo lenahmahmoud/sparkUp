@@ -4,14 +4,14 @@ export const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body ?? {});
 
   if (!result.success) {
-    const details = {
-      issues: result.error.issues.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
-    };
+    const fields = {};
+    for (const issue of result.error.issues) {
+      const field = issue.path.join('.') || 'body';
+      if (!(field in fields)) fields[field] = issue.message;
+    }
+
     return next(
-      new AppError(400, 'VALIDATION_ERROR', 'Validation failed', details)
+      new AppError(400, 'VALIDATION_ERROR', 'Validation failed', { fields })
     );
   }
 

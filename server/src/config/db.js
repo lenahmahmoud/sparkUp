@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import dns from "node:dns"; dns.setServers(["8.8.8.8", "1.1.1.1"]);
 import { env } from './env.js';
 import User from '../models/User.js';
 import Session from '../models/Session.js';
@@ -7,7 +8,7 @@ import RateLimit from '../models/RateLimit.js';
 
 const MODELS = [User, Session, AuthToken, RateLimit];
 
-export function connectDB() {
+export async function connectDB() {
   if (globalThis.__sparkupDb) return globalThis.__sparkupDb;
 
   const attempt = mongoose

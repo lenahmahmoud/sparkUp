@@ -3,13 +3,19 @@ import { sha256 } from '../utils/crypto.js';
 import RateLimit from '../models/RateLimit.js';
 
 export const LIMITS = {
-  register: { limit: 5, windowSeconds: 60 * 60 },
+  'register-ip': { limit: 50, windowSeconds: 60 * 60 },
+  'register-email': { limit: 5, windowSeconds: 60 * 60 },
   login: { limit: 10, windowSeconds: 15 * 60 },
-  verifyEmail: { limit: 5, windowSeconds: 60 * 60 },
-  resendVerification: { limit: 3, windowSeconds: 60 * 60 },
-  forgotPassword: { limit: 3, windowSeconds: 60 * 60 },
-  resetPassword: { limit: 5, windowSeconds: 60 * 60 },
-  googleLogin: { limit: 10, windowSeconds: 15 * 60 },
+  'login-ip': { limit: 100, windowSeconds: 15 * 60 },
+  'resend-cooldown': { limit: 1, windowSeconds: 60 },
+  'resend-hour': { limit: 5, windowSeconds: 60 * 60 },
+  'change-email': { limit: 3, windowSeconds: 60 * 60 },
+  'forgot-cooldown': { limit: 1, windowSeconds: 60 },
+  'forgot-hour': { limit: 5, windowSeconds: 60 * 60 },
+  'forgot-ip': { limit: 50, windowSeconds: 60 * 60 },
+  'reset-ip': { limit: 60, windowSeconds: 15 * 60 },
+  'google-ip': { limit: 100, windowSeconds: 15 * 60 },
+  'google-link': { limit: 5, windowSeconds: 15 * 60 },
 };
 
 const DUPLICATE_KEY = 11000;
