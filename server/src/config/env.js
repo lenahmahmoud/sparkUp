@@ -17,6 +17,7 @@ const envSchema = z.object({
     .refine(isOrigin, {
       message: 'must be a valid origin without path, query, hash, or trailing slash',
     }),
+  MONGODB_URI: z.string().min(1).startsWith('mongodb'),
 });
 
 const parsed = envSchema.safeParse(process.env);
