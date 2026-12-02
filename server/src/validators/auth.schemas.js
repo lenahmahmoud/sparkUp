@@ -32,3 +32,12 @@ export const tokenSchema = z.object({
 export const changeEmailSchema = z.object({
   email: emailSchema,
 });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .max(128, 'Password must be at most 128 characters'),
+  rememberMe: z.boolean().default(false),
+});

@@ -92,10 +92,10 @@ describe('application', () => {
     });
   });
 
-  it('routes unknown API paths through the database middleware', async () => {
+  it('routes unknown API paths through the database middleware and protected router', async () => {
     const res = await api().get('/api/nope');
 
-    expect(res.status).toBe(404);
-    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 });
