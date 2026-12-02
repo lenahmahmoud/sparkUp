@@ -31,8 +31,8 @@ function send(method, url, body, options = {}) {
 
 export const api = () => ({
   get: (url, options) => send('get', url, undefined, options),
-  post: (url, body = {}, options) => send('post', url, body, options),
-  put: (url, body = {}, options) => send('put', url, body, options),
-  patch: (url, body = {}, options) => send('patch', url, body, options),
-  delete: (url, body = undefined, options) => send('delete', url, body, options),
+  post: (url, body, options) => send('post', url, body, options),
+  put: (url, body, options) => send('put', url, body, options),
+  patch: (url, body, options) => send('patch', url, body, options),
+  delete: (url, body, options) => send('delete', url, body, options),
 });

@@ -8,7 +8,7 @@ import RateLimit from '../models/RateLimit.js';
 
 const MODELS = [User, Session, AuthToken, RateLimit];
 
-export async function connectDB() {
+export function connectDB() {
   if (globalThis.__sparkupDb) return globalThis.__sparkupDb;
 
   const attempt = mongoose

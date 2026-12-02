@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+export const TERMS_VERSION = '1.0';
+
 const userSchema = new mongoose.Schema(
   {
     fullName: {
@@ -31,7 +33,12 @@ const userSchema = new mongoose.Schema(
     emailVerifiedAt: { type: Date, default: null },
     pendingSince: { type: Date, default: Date.now },
     termsAcceptedAt: { type: Date, required: true },
-    termsVersion: { type: String, required: true },
+    termsVersion: {
+      type: String,
+      required: true,
+      enum: [TERMS_VERSION],
+      immutable: true,
+    },
   },
   { timestamps: true }
 );

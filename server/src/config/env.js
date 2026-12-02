@@ -9,6 +9,14 @@ const isOrigin = (value) => {
   }
 };
 
+const hasSparkupDatabase = (value) => {
+  try {
+    return new URL(value).pathname === '/sparkup';
+  } catch {
+    return false;
+  }
+};
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -18,7 +26,13 @@ const envSchema = z
       .refine(isOrigin, {
         message: 'must be a valid origin without path, query, hash, or trailing slash',
       }),
-    MONGODB_URI: z.string().min(1).startsWith('mongodb'),
+    MONGODB_URI: z
+      .string()
+      .min(1)
+      .startsWith('mongodb')
+      .refine(hasSparkupDatabase, {
+        message: 'must include the /sparkup database path',
+      }),
     EMAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
     GMAIL_USER: z.string().min(1).optional(),
     GMAIL_APP_PASSWORD: z.string().length(16).optional(),
