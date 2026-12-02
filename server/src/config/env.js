@@ -33,6 +33,7 @@ const envSchema = z
       .refine(hasSparkupDatabase, {
         message: 'must include the /sparkup database path',
       }),
+    GOOGLE_CLIENT_ID: z.string().trim().min(1),
     EMAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
     GMAIL_USER: z.string().min(1).optional(),
     GMAIL_APP_PASSWORD: z.string().length(16).optional(),
