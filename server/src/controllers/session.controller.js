@@ -6,10 +6,11 @@ export function getSession(req, res) {
     return ok(res, { status: 'anonymous', user: null });
   }
 
-  const { user } = req.auth;
-  const status = user.emailVerifiedAt
-    ? 'authenticated'
-    : 'pending_verification';
+  const { session, user } = req.auth;
+  const status =
+    session.type === 'full' && user.emailVerifiedAt
+      ? 'authenticated'
+      : 'pending_verification';
 
   return ok(res, { status, user: serializeUser(user) });
 }

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { AppError } from '../utils/AppError.js';
 import { getSession } from '../controllers/session.controller.js';
 import { register } from '../controllers/register.controller.js';
 import {
@@ -21,5 +22,9 @@ router.post('/register', validate(registerSchema), register);
 router.post('/verify-email', validate(tokenSchema), verifyEmail);
 router.post('/resend-verification', requirePending, resendVerification);
 router.post('/change-email', requirePending, validate(changeEmailSchema), changeEmail);
+
+router.use((req, res, next) =>
+  next(new AppError(404, 'NOT_FOUND', 'Route not found'))
+);
 
 export default router;

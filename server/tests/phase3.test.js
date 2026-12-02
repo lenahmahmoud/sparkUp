@@ -559,6 +559,13 @@ describe('Phase 3 session endpoint', () => {
     expect(cleared).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT');
     expect(cleared).not.toContain('Domain=');
   });
+
+  it('returns 404 NOT_FOUND for unknown auth routes', async () => {
+    const res = await get(request(app), '/api/auth/unknown-route');
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
 });
 
 describe('Phase 3 verify email', () => {
@@ -871,5 +878,29 @@ describe('Phase 3 change email', () => {
     });
     expect(anonymous.status).toBe(401);
     expect(anonymous.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('returns 401 when the session is not pending', async () => {
+    const { body } = await register(request(app));
+    const user = await User.findOne({ email: body.email });
+    const raw = 'D'.repeat(43);
+
+    await Session.create({
+      userId: user._id,
+      tokenHash: sha256(raw),
+      type: 'full',
+      rememberMe: false,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+
+    const res = await withCsrf(
+      request(app)
+        .post('/api/auth/change-email')
+        .set('Cookie', `su_session=${raw}`)
+    ).send({ email: uniqueEmail('not-pending') });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    expect((await User.findById(user._id)).email).toBe(user.email);
   });
 });
