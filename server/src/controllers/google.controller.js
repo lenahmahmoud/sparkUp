@@ -285,16 +285,14 @@ export async function googleLink(req, res) {
     throw invalidToken();
   }
 
-  if (user.googleId && user.googleId !== consumed.googleId) {
+  if (user.googleId) {
     throw googleConflict();
   }
 
-  if (!user.googleId) {
-    const result = await linkGoogleId(consumed.userId, consumed.googleId);
+  const result = await linkGoogleId(consumed.userId, consumed.googleId);
 
-    if (result === 'conflict' || result === 'missing') {
-      throw googleConflict();
-    }
+  if (result === 'conflict' || result === 'missing') {
+    throw googleConflict();
   }
 
   const updated = await User.findById(consumed.userId);

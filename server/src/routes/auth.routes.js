@@ -11,7 +11,7 @@ import {
   forgotPassword,
   resetPassword,
   validateResetToken,
-} from '../controllers/passwordReset.controller.js';
+} from '../controllers/password.controller.js';
 import { register } from '../controllers/register.controller.js';
 import {
   changeEmail,
