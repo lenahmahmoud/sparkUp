@@ -17,6 +17,8 @@ const hasSparkupDatabase = (value) => {
   }
 };
 
+const positiveInteger = z.coerce.number().int().positive();
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -37,6 +39,14 @@ const envSchema = z
     EMAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
     GMAIL_USER: z.string().min(1).optional(),
     GMAIL_APP_PASSWORD: z.string().length(16).optional(),
+    UPLOAD_DIR: z.string().trim().min(1).default('./uploads'),
+    AI_PITCHDECK_PROVIDER: z.enum(['mock', 'http']).default('mock'),
+    AI_BASE_URL: z.string().trim().default(''),
+    MOCK_AI_DURATION_MS: positiveInteger.default(12000),
+    MOCK_AI_SCENARIO: z.enum(['normal', 'slow', 'fail', 'empty']).default('normal'),
+    AI_JOB_TIMEOUT_MS: positiveInteger.default(120000),
+    MATCHING_PROVIDER: z.enum(['mock']).default('mock'),
+    DNS_VERIFY_MODE: z.enum(['real', 'mock']).default('real'),
   })
   .superRefine((value, ctx) => {
     if (value.EMAIL_TRANSPORT === 'memory' && value.NODE_ENV !== 'test') {
@@ -61,6 +71,32 @@ const envSchema = z
           code: 'custom',
           path: ['GMAIL_APP_PASSWORD'],
           message: 'required when EMAIL_TRANSPORT=smtp',
+        });
+      }
+    }
+
+    if (value.NODE_ENV === 'production') {
+      if (value.AI_PITCHDECK_PROVIDER === 'mock') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['AI_PITCHDECK_PROVIDER'],
+          message: 'mock is not allowed in production',
+        });
+      }
+
+      if (value.MATCHING_PROVIDER === 'mock') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MATCHING_PROVIDER'],
+          message: 'mock is not allowed in production',
+        });
+      }
+
+      if (value.DNS_VERIFY_MODE === 'mock') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DNS_VERIFY_MODE'],
+          message: 'mock is not allowed in production',
         });
       }
     }

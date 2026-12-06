@@ -9,12 +9,23 @@ import { dbReady } from './middlewares/dbReady.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/AppError.js';
 
+const PROFILE_PATCH_PATH = '/api/startups/me/profile';
+const defaultJsonParser = express.json({ limit: '10kb' });
+
 export function createApp(app) {
   app.disable('x-powered-by');
 
   app.use(helmet());
   app.use(noStore);
-  app.use(express.json({ limit: '10kb' }));
+  app.use((req, res, next) => {
+    // The profile PATCH route installs its own 100 KB parser.
+    // Skip the global 10 KB parser for that exact path only.
+    if (req.method === 'PATCH' && req.path === PROFILE_PATCH_PATH) {
+      return next();
+    }
+
+    return defaultJsonParser(req, res, next);
+  });
   app.use(cookieParser());
 
   app.use('/api/health', healthRoutes);
