@@ -3,6 +3,11 @@ import { startupError } from './startupErrors.js';
 
 const MAX_ATTEMPTS = 3;
 
+// Additive no-op signal. Existing callers keep returning update objects, so their
+// behavior is unchanged. New callers can return NO_UPDATE to ask for a read-only
+// result when validation shows there is nothing to write.
+export const NO_UPDATE = Symbol('NO_UPDATE');
+
 function normalizeUpdate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('buildFn must return an update object');
@@ -41,7 +46,13 @@ export async function updateWithRevision(startupId, loadFn, buildFn) {
     }
 
     const revision = current.revision ?? 0;
-    const update = normalizeUpdate(await buildFn(current));
+    const built = await buildFn(current);
+
+    if (built === NO_UPDATE) {
+      return current;
+    }
+
+    const update = normalizeUpdate(built);
 
     if (
       update.$set?.revision !== undefined ||

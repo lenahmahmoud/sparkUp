@@ -1,11 +1,14 @@
-import { Router } from 'express';
-import express from 'express';
+import express, { Router } from 'express';
 import {
+  confirmProfileFields,
   getMyStartup,
   patchMyProfile,
-} from '../controllers/startup.controller.js';
+  skipAi,
+  startSetup,
+  updateSetupStep,
+} from '../controllers/startupOwner.controller.js';
 import { requireRole } from '../middlewares/requireRole.js';
-import { startupOwnerRateLimit } from '../middlewares/startupOwnerRateLimit.js';
+import { startupRateLimit } from '../middlewares/startupOwnerRateLimit.js';
 
 const meRouter = Router();
 
@@ -13,13 +16,38 @@ const meRouter = Router();
 // They must never be applied to the whole /startups router because public
 // profiles are readable by investors, developers, and other entrepreneurs.
 meRouter.use(requireRole('entrepreneur'));
-meRouter.use(startupOwnerRateLimit);
 
-meRouter.get('/', getMyStartup);
+meRouter.get('/', startupRateLimit('public-read'), getMyStartup);
+
+meRouter.post(
+  '/setup/start',
+  startupRateLimit('profile-action'),
+  startSetup
+);
+
+meRouter.put(
+  '/setup/step',
+  startupRateLimit('profile-action'),
+  updateSetupStep
+);
+
+meRouter.post(
+  '/setup/skip-ai',
+  startupRateLimit('profile-action'),
+  skipAi
+);
+
 meRouter.patch(
   '/profile',
+  startupRateLimit('profile-patch'),
   express.json({ limit: '100kb' }),
   patchMyProfile
+);
+
+meRouter.post(
+  '/profile/confirm',
+  startupRateLimit('profile-patch'),
+  confirmProfileFields
 );
 
 const router = Router();

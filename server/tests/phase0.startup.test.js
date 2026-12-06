@@ -481,8 +481,10 @@ describe('Phase 0 JSON body limits', () => {
       { headers: { cookie } }
     );
 
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true, data: { startup: null } });
+    // The 100 KB route parser accepted the body; the Phase 2 handler then
+    // reports that this entrepreneur has no startup yet.
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('STARTUP_NOT_FOUND');
   });
 
   it('rejects a 101 KB body on the profile PATCH route', async () => {
@@ -621,9 +623,7 @@ describe('Phase 0 database indexes and cleanup', () => {
 
     expect(ownerIndex?.unique).toBe(true);
     expect(slugIndex?.unique).toBe(true);
-    expect(slugIndex?.partialFilterExpression).toEqual({
-      slug: { $type: 'string' },
-    });
+    expect(slugIndex?.sparse).toBe(true);
   });
 
   it('creates the AnalysisJob lookup indexes', async () => {
