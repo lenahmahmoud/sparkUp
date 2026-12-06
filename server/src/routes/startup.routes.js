@@ -15,6 +15,12 @@ import {
   uploadDeck,
   uploadLogo,
 } from '../controllers/startupFiles.controller.js';
+import {
+  applyAnalysis,
+  cancelAnalysis,
+  getCurrentAnalysis,
+  startAnalysis,
+} from '../controllers/startupAnalysis.controller.js';
 import { requireRole } from '../middlewares/requireRole.js';
 import { startupRateLimit } from '../middlewares/startupOwnerRateLimit.js';
 import { uploadSingle } from '../middlewares/uploadSingle.js';
@@ -47,6 +53,30 @@ meRouter.post(
   '/setup/skip-ai',
   startupRateLimit('profile-action'),
   skipAi
+);
+
+meRouter.post(
+  '/analysis',
+  startupRateLimit('analysis-start'),
+  startAnalysis
+);
+
+meRouter.get(
+  '/analysis/current',
+  startupRateLimit('analysis-poll'),
+  getCurrentAnalysis
+);
+
+meRouter.post(
+  '/analysis/cancel',
+  startupRateLimit('profile-action'),
+  cancelAnalysis
+);
+
+meRouter.post(
+  '/analysis/:jobId/apply',
+  startupRateLimit('profile-action'),
+  applyAnalysis
 );
 
 meRouter.patch(

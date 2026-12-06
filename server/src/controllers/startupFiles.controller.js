@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PDFDocument } from 'pdf-lib';
 import Startup from '../models/Startup.js';
+import { cancelActiveJob } from '../services/analysisJob.service.js';
 import { storage } from '../services/storage/index.js';
 import { now } from '../utils/clock.js';
 import { sniff, isSvgSafe } from '../utils/fileSniff.js';
@@ -134,10 +135,9 @@ export async function uploadDeck(req, res) {
   }
 
   await removeQuietly(previousKey);
+  await cancelActiveJob(startup._id);
 
-  // TODO(Phase 4): call cancelActiveJob(startup._id) here and add its test.
-
-  return ok(res, { startup: loadOwnerView(updated, req.user) }, 201);
+  return ok(res, { startup: await loadOwnerView(updated, req.user) }, 201);
 }
 
 export async function deleteDeck(req, res) {
@@ -171,10 +171,9 @@ export async function deleteDeck(req, res) {
   );
 
   await removeQuietly(previousKey);
+  await cancelActiveJob(startup._id);
 
-  // TODO(Phase 4): call cancelActiveJob(startup._id) here and add its test.
-
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }
 
 export async function downloadDeck(req, res) {
@@ -258,7 +257,7 @@ export async function uploadLogo(req, res) {
 
   await removeQuietly(previousKey);
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) }, 201);
+  return ok(res, { startup: await loadOwnerView(updated, req.user) }, 201);
 }
 
 export async function deleteLogo(req, res) {
@@ -287,7 +286,7 @@ export async function deleteLogo(req, res) {
 
   await removeQuietly(previousKey);
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }
 
 export async function getMyLogo(req, res) {

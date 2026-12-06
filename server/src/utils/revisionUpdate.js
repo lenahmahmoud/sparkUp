@@ -8,6 +8,26 @@ const MAX_ATTEMPTS = 3;
 // result when validation shows there is nothing to write.
 export const NO_UPDATE = Symbol('NO_UPDATE');
 
+function isPlan(input) {
+  return (
+    input &&
+    typeof input === 'object' &&
+    !Array.isArray(input) &&
+    Object.hasOwn(input, 'update') &&
+    (Object.hasOwn(input, 'filter') || Object.keys(input).length === 1)
+  );
+}
+
+function normalizeFilter(input) {
+  if (input === undefined) return {};
+
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('plan.filter must be an object');
+  }
+
+  return input;
+}
+
 function normalizeUpdate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('buildFn must return an update object');
@@ -52,7 +72,10 @@ export async function updateWithRevision(startupId, loadFn, buildFn) {
       return current;
     }
 
-    const update = normalizeUpdate(built);
+    const plan = isPlan(built)
+      ? { filter: normalizeFilter(built.filter), update: normalizeUpdate(built.update) }
+      : { filter: {}, update: normalizeUpdate(built) };
+    const update = plan.update;
 
     if (
       update.$set?.revision !== undefined ||
@@ -65,7 +88,7 @@ export async function updateWithRevision(startupId, loadFn, buildFn) {
     update.$inc = { ...(update.$inc ?? {}), revision: 1 };
 
     const updated = await Startup.findOneAndUpdate(
-      { _id: startupId, revision },
+      { _id: startupId, revision, ...plan.filter },
       update,
       { returnDocument: 'after', runValidators: true }
     );

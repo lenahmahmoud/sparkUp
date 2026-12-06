@@ -109,4 +109,37 @@ if (!parsed.success) {
   throw new Error(`Invalid environment variables: ${names.join(', ')}`);
 }
 
-export const env = Object.freeze({ ...parsed.data });
+const runtimeValue = (key) => process.env[key] ?? parsed.data[key];
+
+const runtimePositiveInt = (key) => {
+  const value = Number(runtimeValue(key));
+  return Number.isInteger(value) && value > 0 ? value : parsed.data[key];
+};
+
+const runtimeEnum = (key, allowed) => {
+  const value = runtimeValue(key);
+  return allowed.includes(value) ? value : parsed.data[key];
+};
+
+export const env = Object.freeze({
+  ...parsed.data,
+
+  // Runtime getters: mock scenario/duration/timeout may change between
+  // requests (tests switch them) without a restart. Values are still
+  // validated at boot; these getters only re-read the current process.env.
+  get AI_PITCHDECK_PROVIDER() {
+    return runtimeEnum('AI_PITCHDECK_PROVIDER', ['mock', 'http']);
+  },
+  get MOCK_AI_SCENARIO() {
+    return runtimeEnum('MOCK_AI_SCENARIO', ['normal', 'slow', 'fail', 'empty']);
+  },
+  get MOCK_AI_DURATION_MS() {
+    return runtimePositiveInt('MOCK_AI_DURATION_MS');
+  },
+  get AI_JOB_TIMEOUT_MS() {
+    return runtimePositiveInt('AI_JOB_TIMEOUT_MS');
+  },
+  get DNS_VERIFY_MODE() {
+    return runtimeEnum('DNS_VERIFY_MODE', ['real', 'mock']);
+  },
+});

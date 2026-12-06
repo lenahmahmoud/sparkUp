@@ -37,7 +37,7 @@ export async function getMyStartup(req, res) {
   const startup = await loadOwnedStartup(req.user._id);
 
   return ok(res, {
-    startup: startup ? loadOwnerView(startup, req.user) : null,
+    startup: startup ? await loadOwnerView(startup, req.user) : null,
   });
 }
 
@@ -75,7 +75,7 @@ export async function startSetup(req, res) {
 
     if (!existing) throw error;
 
-    return ok(res, { startup: loadOwnerView(existing, req.user) });
+    return ok(res, { startup: await loadOwnerView(existing, req.user) });
   }
 
   const startup = result?.value ?? result;
@@ -84,7 +84,7 @@ export async function startSetup(req, res) {
     // Defensive fallback for a metadata-less driver result.
     const existing = await loadOwnedStartup(ownerId);
     if (!existing) throw startupError('STARTUP_NOT_FOUND');
-    return ok(res, { startup: loadOwnerView(existing, req.user) });
+    return ok(res, { startup: await loadOwnerView(existing, req.user) });
   }
 
   const created = result?.lastErrorObject
@@ -93,7 +93,7 @@ export async function startSetup(req, res) {
 
   return ok(
     res,
-    { startup: loadOwnerView(startup, req.user) },
+    { startup: await loadOwnerView(startup, req.user) },
     created ? 201 : 200
   );
 }
@@ -157,7 +157,7 @@ export async function updateSetupStep(req, res) {
     throw error;
   }
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }
 
 export async function skipAi(req, res) {
@@ -188,7 +188,7 @@ export async function skipAi(req, res) {
     };
   });
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }
 
 export async function patchMyProfile(req, res) {
@@ -205,7 +205,7 @@ export async function patchMyProfile(req, res) {
     };
   });
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }
 
 export async function confirmProfileFields(req, res) {
@@ -224,5 +224,5 @@ export async function confirmProfileFields(req, res) {
     };
   });
 
-  return ok(res, { startup: loadOwnerView(updated, req.user) });
+  return ok(res, { startup: await loadOwnerView(updated, req.user) });
 }

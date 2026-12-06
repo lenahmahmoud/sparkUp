@@ -117,13 +117,13 @@ describe('Phase 2 owner serializer', () => {
 
     let startup = await ownerView(cookie);
     expect(startup.ownerDisplay).toEqual({
-      fullName: 'Mona Founder',
-      founderTitle: null,
+      name: 'Mona Founder',
+      title: null,
     });
 
     await patchProfile(cookie, { company: { founderTitle: 'CEO' } });
     startup = await ownerView(cookie);
-    expect(startup.ownerDisplay.founderTitle).toBe('CEO');
+    expect(startup.ownerDisplay.title).toBe('CEO');
   });
 
   it('derives publicPath only when a slug exists', async () => {
@@ -137,7 +137,7 @@ describe('Phase 2 owner serializer', () => {
     await Startup.updateOne({ ownerId: user._id }, { $set: { slug: 'apex-ai' } });
     startup = await ownerView(cookie);
     expect(startup.slug).toBe('apex-ai');
-    expect(startup.publicPath).toBe('/startups/apex-ai');
+    expect(startup.publicPath).toBe('/startup/apex-ai');
   });
 
   it('safely serializes deck and logo without private fields', async () => {
@@ -181,7 +181,7 @@ describe('Phase 2 owner serializer', () => {
       mimeType: 'image/png',
       sizeBytes: 512,
       uploadedAt: '2031-02-03T04:05:06.000Z',
-      url: null,
+      url: '/api/startups/me/logo?v=logo-file-id',
     });
 
     const body = JSON.stringify(startup);
