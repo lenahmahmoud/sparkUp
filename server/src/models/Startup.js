@@ -44,6 +44,7 @@ const deckMetaSchema = new mongoose.Schema(
 const logoMetaSchema = new mongoose.Schema(
   {
     fileId: { type: String, default: null },
+    originalName: { type: String, default: null },
     mimeType: { type: String, default: null },
     sizeBytes: { type: Number, default: null },
     storageKey: { type: String, default: null },

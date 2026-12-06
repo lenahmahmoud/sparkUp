@@ -5,6 +5,8 @@ export const STARTUP_LIMITS = Object.freeze({
   'profile-action': { limit: 120, windowSeconds: 900 },
   'profile-patch': { limit: 600, windowSeconds: 900 },
   'public-read': { limit: 300, windowSeconds: 60 },
+  'deck-upload': { limit: 20, windowSeconds: 60 * 60 },
+  'logo-upload': { limit: 20, windowSeconds: 60 * 60 },
 });
 
 export function startupRateLimit(action) {

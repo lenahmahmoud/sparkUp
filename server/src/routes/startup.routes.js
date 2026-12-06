@@ -7,8 +7,20 @@ import {
   startSetup,
   updateSetupStep,
 } from '../controllers/startupOwner.controller.js';
+import {
+  deleteDeck,
+  deleteLogo,
+  downloadDeck,
+  getMyLogo,
+  uploadDeck,
+  uploadLogo,
+} from '../controllers/startupFiles.controller.js';
 import { requireRole } from '../middlewares/requireRole.js';
 import { startupRateLimit } from '../middlewares/startupOwnerRateLimit.js';
+import { uploadSingle } from '../middlewares/uploadSingle.js';
+
+const DECK_MAX_BYTES = 25 * 1024 * 1024;
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 
 const meRouter = Router();
 
@@ -49,6 +61,40 @@ meRouter.post(
   startupRateLimit('profile-patch'),
   confirmProfileFields
 );
+
+meRouter.post(
+  '/deck',
+  startupRateLimit('deck-upload'),
+  uploadSingle(DECK_MAX_BYTES),
+  uploadDeck
+);
+
+meRouter.delete(
+  '/deck',
+  startupRateLimit('profile-action'),
+  deleteDeck
+);
+
+meRouter.get(
+  '/deck/file',
+  startupRateLimit('public-read'),
+  downloadDeck
+);
+
+meRouter.post(
+  '/logo',
+  startupRateLimit('logo-upload'),
+  uploadSingle(LOGO_MAX_BYTES),
+  uploadLogo
+);
+
+meRouter.delete(
+  '/logo',
+  startupRateLimit('profile-action'),
+  deleteLogo
+);
+
+meRouter.get('/logo', startupRateLimit('public-read'), getMyLogo);
 
 const router = Router();
 

@@ -230,3 +230,23 @@ All indexes are created through the existing `connectDB()` architecture.
 Command: `npm test`
 
 Result after Phase 0: 13 test files passed, 281 tests passed.
+
+## 9. Phase 3 file handling
+
+Phase 3 adds the local-disk storage adapter (`src/services/storage`), byte-based
+file sniffing, SVG sanitization, the multipart upload middleware, PDF page-count
+validation, and the deck/logo owner endpoints.
+
+### Residual risk: CPU-bound PDF parsing
+
+A malicious PDF can still briefly block the event loop because parsing is
+CPU-bound. If abuse appears, move PDF parsing into a worker_thread with a
+timeout. The in-process semaphore currently limits concurrent parses to two and
+releases slots in a `finally` block, but it does not make parsing cancellable.
+
+### Phase 4 integration TODO
+
+Deck upload and deck deletion must call `cancelActiveJob(startupId)` once the
+Phase 4 helper exists, with a regression test. Until then the call sites carry
+explicit TODO comments in `src/controllers/startupFiles.controller.js`.
+
