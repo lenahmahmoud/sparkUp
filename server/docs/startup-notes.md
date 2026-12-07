@@ -250,3 +250,53 @@ Deck upload and deck deletion must call `cancelActiveJob(startupId)` once the
 Phase 4 helper exists, with a regression test. Until then the call sites carry
 explicit TODO comments in `src/controllers/startupFiles.controller.js`.
 
+## 10. Phase 8 hardening and operations
+
+### Security hardening (verified)
+
+- Protected Startup routes are mounted under `requireAuth` (`src/routes/protected.routes.js`), owner routes additionally require `requireRole('entrepreneur')` (`src/routes/startup.routes.js`), and public profile/logo routes remain available to any verified authenticated role (`src/routes/startupPublic.routes.js`).
+- Ownership is derived from `req.user._id`; owner controllers load/update by owner and do not accept client-controlled owner/startup IDs.
+- Profile PATCH uses strict Zod schemas (`.strict()` objects) and explicit field registries, so unknown keys, forbidden fields (`status`, `slug`, `deck`, `logo`, `revision`, `ownerId`, etc.), and NoSQL operator payloads are rejected with `422 VALIDATION_ERROR` before DB updates.
+- URL fields (`websiteUrl`, `productDemoUrl`, social URLs) use `isSafeHttpUrl` and accept only safe `http/https` URLs; localhost, IP literals, credentials, and unsafe schemes are rejected.
+- User-provided text is stored as plain text (no HTML rendering/transform in backend).
+- Uploads are stored under configured `UPLOAD_DIR` via the local storage adapter; there is no `express.static` upload serving. Owner deck download remains owner-only; public deck download routes do not exist.
+- Public profile serialization uses an explicit whitelist (`toPublicView`) and public tests assert absence of private/internal fields.
+- Central error handler returns stable safe envelopes and does not expose stack traces, raw DB/provider internals, or secrets.
+- DNS website verification performs TXT lookup only (`dns.resolveTxt`) against the derived `_sparkup-verify.<host>` challenge for the stored normalized website host. It does not make HTTP requests, follow redirects, or fetch the submitted website. `DNS_VERIFY_MODE=mock` is for local demo/tests; real mode is required in production.
+
+### AI mock verification (manual-safe procedure)
+
+Do not use `.env` for temporary test runs. From `server/`, run tests with process env only, for example:
+
+```powershell
+$env:MOCK_AI_SCENARIO='slow'; npx vitest run tests/startup/analysis.api.test.js; Remove-Item Env:MOCK_AI_SCENARIO -ErrorAction SilentlyContinue
+$env:MOCK_AI_SCENARIO='fail'; npx vitest run tests/startup/analysis.api.test.js; Remove-Item Env:MOCK_AI_SCENARIO -ErrorAction SilentlyContinue
+$env:MOCK_AI_SCENARIO='empty'; npx vitest run tests/startup/analysis.api.test.js; Remove-Item Env:MOCK_AI_SCENARIO -ErrorAction SilentlyContinue
+```
+
+The automated suite already covers `fail` and `empty` behavior; `slow` is exercised by the mock timeline/progress logic and can be smoke-checked manually with the same env var in an isolated local run.
+
+### Orphan upload cleanup (manual, report-only by default)
+
+Script: `server/scripts/cleanup-uploads.js`
+
+```powershell
+# Report only (default, no deletion)
+node scripts/cleanup-uploads.js
+
+# Delete orphan files only after reviewing the report
+node scripts/cleanup-uploads.js --delete
+```
+
+Safety rules:
+- Reads `UPLOAD_DIR` and scans only `deck/` and `logo/` files.
+- Compares files against Startup `deck.storageKey` and `logo.storageKey` references.
+- Prints safe relative keys/counts only; no file contents, secrets, or sensitive metadata.
+- Default mode never deletes.
+- `--delete` removes only unreferenced orphan files.
+- Never scheduled automatically; run manually.
+
+### Real AI integration status (deferred)
+
+Real AI integration is **not implemented** in Phase 8. `services/ai/httpProvider.js` remains a stub and the active provider remains mock/default configured by env validation. The future swap is documented in `server/docs/ai-pitchdeck-contract.md`.
+

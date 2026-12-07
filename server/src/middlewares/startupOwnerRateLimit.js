@@ -9,6 +9,8 @@ export const STARTUP_LIMITS = Object.freeze({
   'logo-upload': { limit: 20, windowSeconds: 60 * 60 },
   'analysis-start': { limit: 10, windowSeconds: 60 * 60 },
   'analysis-poll': { limit: 120, windowSeconds: 60 },
+  'dns-check': { limit: 10, windowSeconds: 60 * 60 },
+  publish: { limit: 20, windowSeconds: 60 * 60 },
 });
 
 export function startupRateLimit(action) {

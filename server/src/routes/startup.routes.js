@@ -1,10 +1,15 @@
 import express, { Router } from 'express';
 import {
+  checkWebsiteVerification,
   confirmProfileFields,
+  getConfirmation,
   getMyStartup,
+  getPreview,
   patchMyProfile,
+  publishStartup,
   skipAi,
   startSetup,
+  startWebsiteVerification,
   updateSetupStep,
 } from '../controllers/startupOwner.controller.js';
 import {
@@ -90,6 +95,28 @@ meRouter.post(
   '/profile/confirm',
   startupRateLimit('profile-patch'),
   confirmProfileFields
+);
+
+meRouter.post(
+  '/website/verification/start',
+  startupRateLimit('profile-action'),
+  startWebsiteVerification
+);
+
+meRouter.post(
+  '/website/verification/check',
+  startupRateLimit('dns-check'),
+  checkWebsiteVerification
+);
+
+meRouter.get('/preview', startupRateLimit('public-read'), getPreview);
+
+meRouter.post('/publish', startupRateLimit('publish'), publishStartup);
+
+meRouter.get(
+  '/confirmation',
+  startupRateLimit('public-read'),
+  getConfirmation
 );
 
 meRouter.post(

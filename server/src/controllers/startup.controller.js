@@ -1,7 +1,12 @@
 import Startup from '../models/Startup.js';
+import { toPublicView } from '../startup/serializers.js';
+import { sendLogo } from '../utils/sendLogo.js';
 import { ok } from '../utils/respond.js';
-import { serializePublicStartup } from '../utils/serializePublicStartup.js';
 import { startupError } from '../utils/startupErrors.js';
+
+// Slugs are lowercase [a-z0-9-], 1-40 chars. Anything else is treated as an
+// unknown slug (404) so the public route never reveals slug rules.
+const PUBLIC_SLUG_PATTERN = /^[a-z0-9-]{1,40}$/;
 
 function serializeOwnStartupSummary(startup) {
   return {
@@ -28,8 +33,14 @@ export async function patchMyProfile(req, res) {
 }
 
 export async function getPublicStartup(req, res) {
+  const { slug } = req.params;
+
+  if (!PUBLIC_SLUG_PATTERN.test(slug)) {
+    throw startupError('STARTUP_NOT_FOUND');
+  }
+
   const startup = await Startup.findOne({
-    slug: req.params.slug,
+    slug,
     status: 'published',
   }).lean();
 
@@ -37,12 +48,20 @@ export async function getPublicStartup(req, res) {
     throw startupError('STARTUP_NOT_FOUND');
   }
 
-  return ok(res, { startup: serializePublicStartup(startup) });
+  return ok(res, {
+    startup: toPublicView(startup, { viewerId: req.user._id }),
+  });
 }
 
 export async function getPublicStartupLogo(req, res) {
+  const { slug } = req.params;
+
+  if (!PUBLIC_SLUG_PATTERN.test(slug)) {
+    throw startupError('STARTUP_NOT_FOUND');
+  }
+
   const startup = await Startup.findOne({
-    slug: req.params.slug,
+    slug,
     status: 'published',
   }).lean();
 
@@ -54,7 +73,5 @@ export async function getPublicStartupLogo(req, res) {
     throw startupError('LOGO_NOT_FOUND');
   }
 
-  // The storage service is added in a later phase. Until then the public logo
-  // endpoint cannot stream bytes and reports the asset as unavailable.
-  throw startupError('LOGO_NOT_FOUND');
+  return sendLogo(res, startup.logo);
 }

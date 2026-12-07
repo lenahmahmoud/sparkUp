@@ -556,6 +556,8 @@ describe('Phase 0 startup access control', () => {
         sizeBytes: 1234,
       },
       logo: {
+        fileId: 'logo-file-id',
+        mimeType: 'image/png',
         storageKey: 'private/logo-key',
         originalName: 'private.png',
         sizeBytes: 100,
@@ -571,14 +573,25 @@ describe('Phase 0 startup access control', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.startup).toMatchObject({
       slug: 'orbit-lab',
-      status: 'published',
+      isOwner: false,
       name: 'Orbit Lab',
       oneLineDescription: 'Satellite data for farmers',
       category: 'SpaceTech',
+      targetMarket: null,
       stage: 'seed',
+      logoUrl: '/api/startups/orbit-lab/logo?v=logo-file-id',
+      website: {
+        websiteUrl: null,
+        productDemoUrl: null,
+        domainVerified: false,
+      },
+      traction: null,
       deck: { available: true, locked: true },
-      logo: { available: true },
     });
+
+    const startup = res.body.data.startup;
+    expect(startup).not.toHaveProperty('status');
+    expect(startup).not.toHaveProperty('ownerId');
 
     const body = JSON.stringify(res.body);
     expect(body).not.toContain('ownerId');
