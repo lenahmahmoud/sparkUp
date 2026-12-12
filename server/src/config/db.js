@@ -7,8 +7,9 @@ import AuthToken from '../models/AuthToken.js';
 import RateLimit from '../models/RateLimit.js';
 import Startup from '../models/Startup.js';
 import AnalysisJob from '../models/AnalysisJob.js';
+import Investor from '../models/Investor.model.js';
 
-const MODELS = [User, Session, AuthToken, RateLimit, Startup, AnalysisJob];
+const MODELS = [User, Session, AuthToken, RateLimit, Startup, AnalysisJob, Investor];
 
 export function connectDB() {
   if (globalThis.__sparkupDb) return globalThis.__sparkupDb;
