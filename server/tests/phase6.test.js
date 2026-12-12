@@ -275,6 +275,24 @@ describe('Phase 6 Google verification service', () => {
     });
   });
 
+  it('maps expired and wrong-audience credentials to 401 GOOGLE_TOKEN_INVALID', async () => {
+    verifySpy.mockRejectedValueOnce(new Error('Token used too late'));
+
+    await expect(verifyGoogleCredential('expired-credential')).rejects.toMatchObject({
+      status: 401,
+      code: 'GOOGLE_TOKEN_INVALID',
+    });
+
+    verifySpy.mockRejectedValueOnce(
+      new Error('Wrong recipient, payload audience != requiredAudience')
+    );
+
+    await expect(verifyGoogleCredential('wrong-audience-credential')).rejects.toMatchObject({
+      status: 401,
+      code: 'GOOGLE_TOKEN_INVALID',
+    });
+  });
+
   it('maps certificate retrieval failures to 503 SERVICE_UNAVAILABLE', async () => {
     verifySpy.mockRejectedValue(
       new Error('Failed to retrieve verification certificates: network down')

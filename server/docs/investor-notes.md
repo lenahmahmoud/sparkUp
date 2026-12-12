@@ -73,5 +73,84 @@
 - Added `tests/investor/phase5.public-shape.test.js` (forbidden-field safety check).
 - Environment note: mongodb-memory-server could not start during this audit pass due disk-space error (`No space left on device` / 500MB minimum), so DB tests could not be executed in this pass; last known green full run before this pass was 46 files / 815 tests.
 
+## Phase 7 regression, documentation, and E2E (2026-12-12)
+- Workspace: `C:\Users\BMT\Desktop\sparkUp\server` (original Desktop project; no worktree).
+- Baseline before Phase 7: **49 test files / 829 tests passed, 0 failed, 0 skipped**.
+- Added `tests/investor/e2e.test.js`: one long supertest flow covering all nine Phase 7 scenarios (Auth registration/verification, wizard, preview/publish/confirmation, all three viewer roles, visibility, `vc_firm`, duplicate slug/ownership isolation, skip path, and unverified-user 403s).
+- Replaced the Phase 0 stub `docs/investor-api.md` with the implemented A12 contract, request schemas, response shapes, error codes, rate limits, and static option lists generated from `investor/constants.js` and `investor/countries.js`.
+- Final full suite: **50 test files / 830 tests passed, 0 failed, 0 skipped**.
+- Investor suite: **13 test files / 103 tests passed**.
+- Auth focused regression: **7 test files / 198 tests passed**.
+- Startup focused regression: **25 test files / 483 tests passed** (including Startup e2e, uploads, and public profile).
+- Existing tracked feature files in the Investor commit: T1 `src/routes/protected.routes.js` (additive imports + two mounts) and T3 `src/config/db.js` (Investor import + appended to `MODELS`; the array line changed only to append the model). T2/T4/T5 remain no-op for the reasons recorded above.
+- No Auth, Startup, frontend, `.env`, or unrelated file was modified in Phase 7. `GET /api/startups/me`, Startup public profile routes, and Startup upload tests remain green.
+
+## Phase 8 hardening and final checklist (2026-12-12)
+- Workspace: `C:\Users\BMT\Desktop\sparkUp\server` (original Desktop project). No worktree or alternate implementation workspace was used.
+- Phase 8 baseline before adding tests: **50 test files / 830 tests passed, 0 failed, 0 skipped**.
+- Phase 8 added only `tests/investor/phase8.test.js` (13 tests) and this notes section. No existing source, model, route, serializer, middleware, test, `.env`, or frontend file was modified for Phase 8.
+- Investor suite after Phase 8: **14 test files / 116 tests passed**.
+- Clean-state snapshot outside the original repository (copy of the current working tree including uncommitted Phase 6/7/8 files and `node_modules`): **51 test files / 843 tests passed, 0 failed, 0 skipped**. The snapshot was used only for verification, never for implementation.
+- Final full suite in the original project after all Phase 8 code/test changes: **51 test files / 843 tests passed, 0 failed, 0 skipped**.
+
+### 8.1 Security checklist
+| Item | Result | Evidence |
+|---|---|---|
+| Every `/api/investors` route is inside the protected router; no cookie -> 401 | **PASS** | `tests/investor/phase8.test.js` enumerates all 12 owner routes and the public profile route without a session (401 `UNAUTHENTICATED`). The same test asserts `requireAuth` is mounted before both investor routers in `protected.routes.js`. |
+| Owner routes reject entrepreneur/developer (403); public route accepts all roles | **PASS** | `phase8.test.js` calls every owner route as `entrepreneur` and `technical` (403 `FORBIDDEN`) and reads a published profile as `investor`, `entrepreneur`, and `technical` (200). `phase6.test.js` covers the same public-role rule. |
+| No route accepts an owner/investor document id from the client as authority | **PASS** | `phase8.test.js` sends `ownerId` as a query parameter on `setup/start` and `PATCH /profile`; ownership remains derived from `req.user._id` and the other user's document is unchanged. A body `ownerId` is rejected with 422. Passing an investor document id as `:investmentId` returns 404 `INVESTMENT_NOT_FOUND`. Source inspection: `ownerId` in the controller comes from `req.user._id` or the persisted document; route params are only `:slug` and `:investmentId`. |
+| Mass assignment is rejected with 422 | **PASS** | `phase8.test.js` sends a combined `status/slug/investments/revision/ownerId/fullName` payload (and group-nested variants) to `PATCH /me/profile`; all are 422 `VALIDATION_ERROR`, and the stored document keeps `status=draft`, no slug, revision 0, no investments, and the original owner. `audit.gaps.test.js` also covers the individual fields. |
+| NoSQL operators and `$`/dotted keys are rejected with 422 | **PASS** | Strict Zod schemas (`patchSchema`, investment schema, publish, visibility, step bodies). `phase8.test.js` covers `{"$ne":null}`, `{"$gt":""}`, `$where`, top-level `$set`, dotted body keys, and dotted keys inside groups across all investor body paths. Stored data is unchanged. |
+| Investments change only through their dedicated endpoints | **PASS** | `PATCH /me/profile` with `investments` is 422 and cannot alter the array. `phase8.test.js` proves another investor's `PUT`/`DELETE` on an investment id returns 404; `phase3.test.js` covers the same isolation for delete/cross-owner access. |
+| URL validation: only HTTP/HTTPS, plain text, no backend HTML | **PASS** | `httpUrl()` reuses `isSafeHttpUrl` from `startup/fields.js`. Unit coverage in `fields.test.js` plus API coverage in `phase8.test.js` rejects `javascript:`, `ftp:`, `data:`, spaces, scheme-relative, malformed, and non-LinkedIn hosts. Valid URLs and a `<script>` bio are stored/returned unchanged as JSON strings. `phase8.test.js` source-checks the investor controllers/serializer for `res.send(`, `res.render(`, `innerHTML`, and HTML content types. |
+| Phase 6 public-view absence/privacy tests exist and pass | **PASS** | `phase5.public-shape.test.js` checks forbidden fields; `phase6.test.js` asserts the exact public key set and 404 parity; `e2e.test.js` exercises all viewer roles. No serializer change was needed for Phase 8. |
+| Logs contain no request bodies or file bytes | **PASS** | `createApp.js` installs no request-body/access logger. `errorHandler.js` logs only `err.name` and `err.code`. `phase8.test.js` injects an internal error containing a connection string/secret and asserts it never appears in the response or `console.error`; a validation payload marker is also never logged. `tests/startup/hardening.test.js` covers the shared logging path. |
+| `errorHandler` responses contain no stack traces | **PASS** | `phase8.test.js` forces an investor 500 and asserts the exact safe envelope `{ code: 'INTERNAL_ERROR', message: 'Internal server error' }` with no stack, secret, or raw error text. `tests/middleware.test.js` and `tests/startup/hardening.test.js` cover the same behavior. |
+| `env.js` and existing controller/model/route/serializer/test files unchanged by Phase 8 | **PASS** | `git status`/`git diff` show no Phase 8 edits to existing files. The only pre-existing modified controller is `investorPublic.controller.js`, which is the uncommitted Phase 6 slug-validation work; Phase 8 did not change it. New files are `phase8.test.js` and this notes section only. |
+
+### 8.2 Matching mock status and AI-team questions
+- Inspected `src/services/matching/investorMock.js`. It remains a deterministic mock with the required three-function contract:
+  - `getInvestorMatchSummary({ investorId, discoverable })` -> `{ matchedStartupsCount, enabled, source: 'mock' }`
+  - `getInsights({ investorId, sweetSpotUsd })` -> ticket/preferences/geographic mock values plus `source: 'mock'`
+  - `getInvestorCompatibility(viewerId, investorId)` -> `{ score, label, breakdown, explanation, source: 'mock' }`
+- No real matching/AI provider exists in this repository. No provider, credential, endpoint, response contract, environment variable, or registry entry was invented. The mock was not replaced or weakened.
+- The registry remains the source of truth: future AI work must add any new investor field to `src/investor/fields.js` (Phase 1) first, then update the AI contract.
+- Questions for the AI team:
+  1. Which investor profile fields are required as input: stages, sectors, keywords, ticket range, geographic preferences, or additional fields?
+  2. What score scale is returned (for example 0-100 or 0-1), and is it an integer or decimal?
+  3. What are the official breakdown names and their weights (the mock currently uses `sectorCohesion` and `stageCheckFit`)?
+  4. Does compatibility require the viewer's startup profile, or only the viewer id and investor id?
+  5. What latency should the frontend expect, and is the call synchronous or job-based?
+  6. How often should "upcoming allocations" and the "dealflow forecast" be refreshed, and what timezone/caching rules apply?
+- Real AI integration remains **NOT DONE** because the provider does not exist.
+
+### 8.3 Final checks
+- `npm test` in the original project: **51 test files passed, 843 tests passed, 0 failed, 0 skipped**.
+- Clean-state snapshot outside the repository: **51 test files passed, 843 tests passed, 0 failed, 0 skipped**; results match the original project.
+- `docs/investor-notes.md` and `docs/investor-api.md` exist. `investor-api.md` lists all 13 implemented investor endpoints (12 owner + 1 public) with matching methods, auth, bodies, status codes, and option lists.
+- Manual Postman walkthrough: **PENDING USER ACTION**. A complete request-by-request plan is provided in the Phase 8 final report; it was not executed because the Postman UI is not operated by this agent. No manual pass is claimed.
+
 ## CONFLICTS
-- None. No Auth/Startup file edited. Only T1/T3 tracked modifications remain (additive).
+- None. No Auth/Startup file edited. Only T1/T3 tracked modifications remain (additive). (This statement covers Phases 0-5; Phase 9 adds tests and documentation only.)
+
+## Phase 9 final completion and release readiness (2026-12-12)
+- Workspace: `C:\Users\BMT\Desktop\sparkUp` (original Desktop project). Branch `main`, HEAD `7b6090f`. No worktree, alternate checkout, commit, push, reset, clean, or stash was used.
+- Phase 9 baseline before changes: **51 test files / 843 tests passed, 0 failed, 0 skipped**.
+- Phase 9 changes:
+  - Added an explicit authenticated-session restoration assertion (`GET /api/auth/session`) to `tests/investor/e2e.test.js`, completing the Phase 7 E2E item list.
+  - Added a `tests/phase6.test.js` regression test proving expired and wrong-audience Google credentials map to `401 GOOGLE_TOKEN_INVALID` (the existing tests already assert the configured audience is passed to `verifyIdToken`).
+  - Added `docs/auth-api.md`: the missing authentication contract (registration, verification, resend/change email, login/logout, session restore, password reset, Google onboarding/linking, cookies, rate limits, errors, manual-verification status).
+  - Added `docs/README.md` as a documentation index and status summary separating implemented, mock, external-dependency, and manual items.
+  - Added this Phase 9 section. No production source code was changed in Phase 9.
+- Focused Phase 9 run: `tests/phase6.test.js` + `tests/investor/e2e.test.js` -> **2 files / 57 tests passed**.
+- Final full suite in the original project after all Phase 9 changes: **51 test files / 844 tests passed, 0 failed, 0 skipped**.
+- Clean dependency-install verification: a temporary copy outside the repository, excluding `node_modules` and `.env`, was installed with `npm ci` and run with `npm test` -> **51 test files / 844 tests passed, 0 failed, 0 skipped**. The original project's dependencies and lockfile were not modified.
+- Runtime: Node `v25.2.1`, npm `11.17.0`. `package.json` declares `node: "22.x"`. Node 22 is not installed on this machine, so a Node 22 run was not possible. `npm ci` additionally reports that the installed `vitest@5.1.2` declares `^22.12.0 || ^24.0.0 || >=26.0.0`; Node 25 is outside vitest's declared range even though the full suite passes. This is a runtime compatibility warning, not a test failure; use Node 22.12+ for release verification.
+- Manual Postman status:
+  - Already manually verified by the user: investor registration, email verification, setup start, overview save, ticket save, preferences save, session persistence, Google login with an existing linked account, investor role protection with a technical account, logout and anonymous session restoration.
+  - Still pending manual verification: geographic step, investments CRUD, links, preview, publish, confirmation, public profile, visibility, Google onboarding, Google linking.
+- External dependencies and limitations:
+  - Real investor matching/AI is not implemented. `MATCHING_PROVIDER` accepts only `mock`, and production boot intentionally rejects mock matching, so production deployment is blocked until a real provider mode is supplied by the AI team. The same limitation is documented in `docs/startup-notes.md`.
+  - Real Google onboarding/linking has automated mock coverage and one real invalid-credential test, but no manual run with independent Google accounts.
+  - Frontend integration has not been performed.
+- No test was removed, skipped, weakened, or bypassed. `.env` and frontend files were not modified.
